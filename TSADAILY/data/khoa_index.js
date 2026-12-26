@@ -1,9 +1,0 @@
-TSA.addExam({id:"khoa10",part:"khoa",title:"ĐỀ KHOA HỌC LAB 10",src:"data/khoa10.js"});
-TSA.addExam({id:"khoa11",part:"khoa",title:"ĐỀ KHOA HỌC LAB 11",src:"data/khoa11.js"});
-TSA.addExam({id:"khoa12",part:"khoa",title:"ĐỀ KHOA HỌC LAB 12",src:"data/khoa12.js"});
-TSA.addExam({id:"khoa13",part:"khoa",title:"ĐỀ KHOA HỌC LAB 13",src:"data/khoa13.js"});
-TSA.addExam({id:"khoa14",part:"khoa",title:"ĐỀ KHOA HỌC LAB 14",src:"data/khoa14.js"});
-TSA.addExam({id:"khoa15",part:"khoa",title:"ĐỀ KHOA HỌC LAB 15",src:"data/khoa15.js"});
-TSA.addExam({id:"khoa16",part:"khoa",title:"ĐỀ KHOA HỌC LAB 16",src:"data/khoa16.js"});
-TSA.addExam({id:"khoa17",part:"khoa",title:"ĐỀ KHOA HỌC LAB 17",src:"data/khoa17.js"});
-TSA.addExam({id:"khoa18",part:"khoa",title:"ĐỀ KHOA HỌC LAB 18",src:"data/khoa18.js"});
