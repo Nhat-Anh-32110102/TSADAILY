@@ -20,7 +20,9 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-theme-toggle]');
   if(t){const m=document.documentElement.dataset.mode==='dark'?'light':'dark';document.documentElement.dataset.mode=m;store.set('tsad_theme',m);document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.outerHTML=themeBtn());return}
   const z=document.getElementById('zoom');if(z){z.remove();return}
-  const img=ev.target.closest('.pimg,.fig img,.passage img,.iq>img');
+  const sv=ev.target.closest('.stem .crop,.tf .crop');
+  if(sv){const d=document.createElement('div');d.id='zoom';const c=sv.cloneNode(true);c.style.cssText=`width:max(100%,900px);aspect-ratio:auto;max-width:none;margin:auto`;d.append(c);document.body.append(d);return}
+  const img=ev.target.closest('.pimg,.fig img,.passage img');
   if(img&&!ev.target.closest('button')){const d=document.createElement('div');d.id='zoom';d.innerHTML=`<img src="${img.src}" alt="${esc(img.alt)}">`;document.body.append(d)}
 });
 
@@ -36,7 +38,8 @@ function nav(){
 
 /* ---------- Trang chủ ---------- */
 const of=p=>TSA.exams.filter(e=>e.part===p);
-const presets=()=>Array.from({length:Math.min(...Object.keys(PARTS).map(p=>of(p).length))},(_,i)=>Object.keys(PARTS).map(p=>of(p)[i].id));
+const PRESETS=[]; /* đề đủ 3 phần soạn sẵn: chỉ thêm khi giáo viên yêu cầu, dạng ['toan1','doc1','khoa10'] */
+const presets=()=>PRESETS;
 const pick=p=>`<select id="f_${p}" aria-label="Chọn đề ${PARTS[p].name}">${of(p).map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select>`;
 function startExam(queue){
   const go=()=>{S={queue,idx:0,stage:'info',results:[]};save();goto('#/thi')};
@@ -66,7 +69,7 @@ let filt={q:'',todo:false};
 function picker(part){
   stop();modal.hidden=true;part=part||'all';
   const done=new Set(history20().flatMap(h=>h.results.map(r=>r.exam)));
-  const tabs=[['all','Tất cả',TSA.exams.length],...Object.keys(PARTS).map(p=>[p,PARTS[p].name.replace('Tư duy ',''),of(p).length]),['full','Đề đủ 3 phần',presets().length]];
+  const tabs=[['all','Tất cả',TSA.exams.length],...Object.keys(PARTS).map(p=>[p,PARTS[p].name.replace('Tư duy ',''),of(p).length]),['full','Đề đủ 3 phần',presets().length||'']];
   view(`<div class="wrap pick">${header()}<h1>Chọn đề thi</h1>
   <div class="chips">${tabs.map(([k,n,c])=>`<button data-tab="${k}" class="${k===part?'on':''}">${n} ${c}</button>`).join('')}${part==='full'?'':`<button id="todo" class="${filt.todo?'on':''}" aria-pressed="${filt.todo}">Chỉ đề chưa làm</button>`}</div>
   ${part==='full'?'':`<input class="txt" id="find" type="search" placeholder="Tìm theo tên đề…" aria-label="Tìm đề" value="${esc(filt.q)}">`}<div id="list"></div></div>`);
@@ -74,8 +77,8 @@ function picker(part){
   const list=()=>{
     let html='';
     if(part==='full'){
-      html=`<div class="ph"><h2>Đề đủ 3 phần</h2><span class="mute">${presets().length} đề ghép sẵn</span></div><div class="cards">${presets().map((c,i)=>card('TSA',String(i+1).padStart(2,'0'),'Đề TSA đầy đủ '+(i+1),c.map(id=>esc(exam(id).title)).join('<br>')+'<br>100 câu · 150 phút',`data-set="${i}"`)).join('')}</div>
-      ${presets().length?`<div class="ph"><h2>Tự ghép đề</h2></div><div class="card" id="custom">${Object.keys(PARTS).map(p=>`<p>${pick(p)}</p>`).join('')}<button class="pri" id="mk">Làm đề đã ghép →</button></div>`:''}`;
+      html=`${presets().length?`<div class="ph"><h2>Đề đủ 3 phần</h2><span class="mute">${presets().length} đề ghép sẵn</span></div>`:''}<div class="cards">${presets().map((c,i)=>card('TSA',String(i+1).padStart(2,'0'),'Đề TSA đầy đủ '+(i+1),c.map(id=>esc(exam(id).title)).join('<br>')+'<br>100 câu · 150 phút',`data-set="${i}"`)).join('')}</div>
+      <div class="ph"><h2>Tự ghép đề</h2></div><div class="card" id="custom">${Object.keys(PARTS).map(p=>`<p>${pick(p)}</p>`).join('')}<button class="pri" id="mk">Làm đề đã ghép →</button></div>`;
     } else for(const [,name,is,label] of GROUPS){
       const es=TSA.exams.filter(e=>is(e)&&(part==='all'||e.part===part)&&fold(e.title).includes(fold(filt.q))&&!(filt.todo&&done.has(e.id)));
       if(!es.length)continue;
@@ -104,7 +107,8 @@ function need(ids,fn){
 }
 function route(){if(!S||!S.queue.every(exam)){S=null;save();return goto('#/de')}need(S.queue,()=>({info,run,rest}[S.stage])())}
 let layout=store.get('tsad_layout',null);
-const stacked=()=>(layout??(innerWidth<1500?'stack':'split'))==='stack';
+let wideMenu=false;
+const stacked=()=>(layout??(innerWidth<(wideMenu?1500:1200)?'stack':'split'))==='stack';
 
 /* ---------- Thông tin bài thi & nghỉ ---------- */
 function info(){
@@ -140,14 +144,22 @@ function mobile(q,i,keep){
 const answered=a=>a!=null&&(Array.isArray(a)?a.some(x=>x!=null&&x!==''):true);
 let since=0;
 function lap(){const n=Date.now(),P=S.part;P.time[P.cur]=(P.time[P.cur]||0)+(n-since)/1000;since=n}
+function crop(q,r,label,marks){
+  const [x,y,w,h]=r,[W,H]=q.ar;
+  return `<svg class="crop" viewBox="${x} ${y} ${w} ${h}" style="width:min(100%,max(${(w/W*100).toFixed(2)}cqw,${Math.round(w*.7)}px));aspect-ratio:${w}/${h}" role="img" aria-label="${label}"><image href="${q.img}" width="${W}" height="${H}"/>${marks||''}</svg>`;
+}
+/* Số thứ tự đánh trên ảnh tại vị trí ô trống, để không có ô nhập nào đè lên chữ */
+const badges=q=>q.type==='fill'||q.type==='drag'?q.box.map((b,k)=>{const x=(b[0]+b[2]/2)*q.ar[0],y=q.type==='fill'?(b[1]+b[3])*q.ar[1]-13:(b[1]+b[3]/2)*q.ar[1];return `<g class="badge"><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y}">${k+1}</text></g>`}).join(''):'';
 function imgq(q,i,a){
-  const at=b=>`left:${b[0]*100}%;top:${b[1]*100}%;width:${b[2]*100}%;height:${b[3]*100}%`;
+  const c=q.cut||{stem:[[0,0,q.ar[0],q.ar[1]]]};
+  const stem=`<div class="stem">${c.stem.map(r=>crop(q,r,'Câu '+(i+1),badges(q))).join('')}</div>`;
   let w='';
-  if(q.type==='single'||q.type==='multi')w=q.box.map((b,j)=>{const on=q.type==='single'?a===j:a?.includes(j);return `<button class="hot opt ${on?'on':''}" style="${at(b)}" data-q="${i}" data-o="${j}" aria-pressed="${!!on}" aria-label="Phương án ${L[j]}">${L[j]}</button>`}).join('');
-  if(q.type==='tf')w=q.box.map((row,k)=>row.map((b,c)=>`<button class="hot tfb ${a?.[k]===!c?'on':''}" style="${at(b)}" data-q="${i}" data-k="${k}" data-v="${!c}" aria-pressed="${a?.[k]===!c}" aria-label="Ý ${k+1} ${c?'Sai':'Đúng'}"></button>`).join('')).join('');
-  if(q.type==='fill')w=q.box.map((b,k)=>`<input class="hot blank" style="left:${b[0]*100}%;top:${(b[1]+b[3])*100}%;width:${b[2]*100}%" data-q="${i}" data-k="${k}" value="${esc(a?.[k])}" aria-label="Ô trả lời ${k+1}" autocomplete="off">`).join('');
-  if(q.type==='drag')w=q.chip.map((b,j)=>`<button class="hot chip" style="${at(b)}" draggable="true" data-q="${i}" data-j="${j}" aria-label="Thẻ ${j+1}"></button>`).join('')+q.box.map((b,k)=>{const v=a?.[k];return `<span class="hot drop ${v!=null?'filled':''}" style="${at(b)}" tabindex="0" role="button" data-q="${i}" data-k="${k}" ${v!=null?'draggable="true"':''}>${v!=null?q.bank[v]:''}</span>`}).join('');
-  return `<div class="iq ${q.type}"><img src="${q.img}" width="${q.ar[0]}" height="${q.ar[1]}" alt="Câu ${i+1}">${w}</div>${q.type==='drag'?'<i class="mute">Kéo thẻ vào ô trống, hoặc bấm thẻ rồi bấm ô trống. Bấm ô đã điền để xóa.</i>':q.type==='multi'?'<i class="mute">Có thể chọn nhiều đáp án.</i>':''}`;
+  if(q.type==='single'||q.type==='multi'){const on=j=>q.type==='single'?a===j:a?.includes(j);
+    w=(c.opts?'':'<i class="mute">A, B, C, D là các phương án trong ảnh theo thứ tự từ trên xuống.</i>')+(q.type==='multi'?'<i class="mute">Có thể chọn nhiều đáp án.</i>':'')+`<div class="opts col ${q.type}">${q.box.map((_,j)=>`<button class="opt ${on(j)?'on':''}" data-q="${i}" data-o="${j}" aria-pressed="${!!on(j)}" aria-label="Phương án ${L[j]}"><span class="mark"></span><span class="ot"><b>${L[j]}.</b>${c.opts?crop(q,c.opts[j],'Nội dung phương án '+L[j],(b=>`<rect x="${b[0]*q.ar[0]-3}" y="${b[1]*q.ar[1]-3}" width="${b[2]*q.ar[0]+6}" height="${b[3]*q.ar[1]+6}" fill="#fff"/>`)(q.box[j])):''}</span></button>`).join('')}</div>`}
+  if(q.type==='tf')w=`<table class="tf"><tr><th>Mệnh đề</th><th>Đúng</th><th>Sai</th></tr>${q.box.map((_,k)=>`<tr><td>${c.rows?crop(q,c.rows[k],'Mệnh đề '+L[k].toLowerCase()):'<b>'+L[k].toLowerCase()+'.</b>'}</td>${[true,false].map(v=>`<td><button data-q="${i}" data-k="${k}" data-v="${v}" aria-label="${L[k]} ${v?'Đúng':'Sai'}" aria-pressed="${a?.[k]===v}"><span class="mark ${a?.[k]===v?'on':''}"></span></button></td>`).join('')}</tr>`).join('')}</table>`;
+  if(q.type==='fill')w=`<div class="ans">${q.box.map((_,k)=>`<label><b>(${k+1})</b> <input class="blank" data-q="${i}" data-k="${k}" value="${esc(a?.[k])}" aria-label="Ô trả lời ${k+1}" autocomplete="off"></label>`).join('')}</div>`;
+  if(q.type==='drag')w=`<div class="bank">${q.bank.map((b,j)=>`<button class="chip" draggable="true" data-q="${i}" data-j="${j}">${b}</button>`).join('')}</div><i class="mute">Kéo ô thích hợp thả vào chỗ trống, hoặc bấm chọn ô rồi bấm vào chỗ trống. Bấm vào chỗ đã điền để xóa.</i><div class="ans">${q.box.map((_,k)=>{const v=a?.[k];return `<div><b>(${k+1})</b> <span class="drop ${v!=null?'filled':''}" tabindex="0" role="button" data-q="${i}" data-k="${k}" ${v!=null?'draggable="true"':''}>${v!=null?q.bank[v]:''}</span></div>`}).join('')}</div>`;
+  return `<div class="iq">${stem}<i class="mute zoomhint">Chạm vào ảnh để phóng to. Xoay ngang điện thoại để chữ to hơn.</i>${w}</div>`;
 }
 const passage=(e,g)=>e.passages[g].startsWith('data:')?`<img class="pimg" src="${e.passages[g]}" alt="Ngữ liệu">`:math(e.passages[g]);
 function qhtml(e,i,a,flag){
@@ -165,28 +177,34 @@ function qhtml(e,i,a,flag){
 function run(){
   stop();const e=exam(S.queue[S.idx]),P=S.part,p=PARTS[e.part],n=e.questions.length;
   if(Date.now()>=P.end)return finish();
-  const i=P.cur,q=e.questions[i];since=Date.now();sel=null;
+  const i=P.cur,q=e.questions[i],hide=e.part!=='toan';since=Date.now();sel=null;wideMenu=!hide;
   const old=app.querySelector('[data-g]'),keep=old&&old.dataset.g===e.id+q.group?old.scrollTop:0;
   const one=j=>qhtml(e,j,P.ans[j],P.flag[j]);
   const main=q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${e.questions.map((x,j)=>x.group===q.group?one(j):'').join('')}</div></div>`:one(i);
-  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
-  <aside class="side">
+  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
+  <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row"><span>Thời gian còn lại</span><span class="clock" id="left"></span><button class="pri" id="submit">Nộp bài</button></div>
   <div class="row"><span>Chỉ thị màu sắc:</span><span class="dot" id="c0" title="Chưa làm"></span><span class="dot done" id="c1" title="Đã làm"></span><span class="dot flag" id="c2" title="Đánh dấu"></span></div>
   <div class="grid">${e.questions.map((_,j)=>`<button class="dot" data-go="${j}">${j+1}</button>`).join('')}</div>
   <div class="row"><span>Bạn đã hoàn thành</span><b id="cnt"></b></div><div class="prog"><i id="pg"></i></div></aside>
-  <div class="bar"><button id="prev" ${i?'':'disabled'} aria-label="Câu trước">‹</button><button class="next" id="nx" ${i<n-1?'':'disabled'}>Câu tiếp ›</button><span>Thời gian làm câu hiện tại</span><b class="clock" id="qt"></b><div class="mob mobtop"><span>Còn lại <b class="clock" id="left2"></b></span><button class="pri" id="submit2">Nộp bài</button></div><button class="mob" id="sheet">Câu ${i+1}/${n}</button></div></div>`);
-  mobile(q,i,keep);
+  <div class="bar"><button id="prev" ${i?'':'disabled'} aria-label="Câu trước">‹</button><button class="next" id="nx" ${i<n-1?'':'disabled'}>Câu tiếp ›</button><span>Thời gian làm câu hiện tại</span><b class="clock" id="qt"></b><div class="mob mobtop"><span>Còn lại <b class="clock" id="left2"></b></span><button class="pri" id="submit2">Nộp bài</button></div><button class="mob" id="sheet">Câu ${i+1}/${n}</button>${hide?`<div class="dbar"><span>Thời gian còn lại <b class="clock" id="left3"></b></span><button class="pri" id="menu">Hiện Menu/Nộp bài</button></div>`:''}</div></div>`);
+  mobile(q,i,keep);drawer();
   const go=j=>{lap();P.cur=j;mtab='q';save();run()};
   app.querySelector('#prev').onclick=()=>go(i-1);app.querySelector('#nx').onclick=()=>go(i+1);
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
   app.querySelector('#submit').onclick=()=>{const c=n-e.questions.filter((_,j)=>answered(P.ans[j])).length;confirmBox((c?`Còn ${c} câu chưa làm. `:'')+'Bạn chắc chắn muốn nộp bài phần này?','Nộp bài',finish)};
-  app.querySelector('#submit2').onclick=()=>app.querySelector('#submit').click();
+  app.querySelector('#submit2')?.addEventListener('click',()=>app.querySelector('#submit').click());
   wire(e);refresh(e);
   app.querySelector('#layout')?.addEventListener('click',()=>{layout=stacked()?'split':'stack';store.set('tsad_layout',layout);lap();save();run()});
-  const tick=()=>{const left=(P.end-Date.now())/1000;if(left<=0){modal.hidden=true;return finish()}app.querySelectorAll('#left,#left2').forEach(el=>{el.textContent=fmt(left);el.classList.toggle('low',left<300)});app.querySelector('#qt').textContent=fmt((P.time[P.cur]||0)+(Date.now()-since)/1000)};
+  const tick=()=>{const left=(P.end-Date.now())/1000;if(left<=0){modal.hidden=true;return finish()}app.querySelectorAll('#left,#left2,#left3').forEach(el=>{el.textContent=fmt(left);el.classList.toggle('low',left<300)});app.querySelector('#qt').textContent=fmt((P.time[P.cur]||0)+(Date.now()-since)/1000)};
   timer=setInterval(tick,500);tick();
 }
+function drawer(){
+  const ex=app.querySelector('#exam'),m=app.querySelector('#menu');if(!m)return;
+  const set=o=>{ex.classList.toggle('open',o);m.setAttribute('aria-expanded',o)};
+  m.onclick=()=>set(true);app.querySelector('[data-close]').onclick=()=>set(false);app.querySelector('#sheetbg').onclick=()=>set(false);
+}
+addEventListener('keydown',ev=>{if(ev.key==='Escape')app.querySelector('#exam.drawer')?.classList.remove('open')});
 function refresh(e){
   const P=S.part;let done=0,fl=0;
   app.querySelectorAll('[data-go]').forEach((b,j)=>{const d=answered(P.ans[j]);done+=d;fl+=!!P.flag[j];b.className='dot'+(d?' done':'')+(P.flag[j]?' flag':'')+(j===P.cur?' cur':'')});
@@ -197,7 +215,7 @@ function wire(e){
   const main=app.querySelector('.main'),P=S.part;
   const done=()=>{save();refresh(e)};
   const redraw=i=>{const el=main.querySelector('#q'+i);el.outerHTML=qhtml(e,i,P.ans[i],P.flag[i]);done();if(window.MathJax?.typesetPromise)MathJax.typesetPromise([main]).catch(()=>{})};
-  const put=(i,k,v)=>{const a=(P.ans[i]||Array(e.questions[i].stem.split('[[_]]').length-1).fill(null)).slice();a[k]=v;P.ans[i]=a;sel=null;redraw(i)};
+  const put=(i,k,v)=>{const a=(P.ans[i]||Array(e.questions[i].box?.length??e.questions[i].stem.split('[[_]]').length-1).fill(null)).slice();a[k]=v;P.ans[i]=a;sel=null;redraw(i)};
   main.onclick=ev=>{const t=ev.target.closest('[data-q],[data-flag]');if(!t)return;
     if(t.dataset.flag!=null){const i=+t.dataset.flag;P.flag[i]=!P.flag[i];return redraw(i)}
     const i=+t.dataset.q,q=e.questions[i];
@@ -269,7 +287,7 @@ function score(rec){
 }
 function review(rec,pi,i,wrong){
   stop();
-  const r=rec.results[pi],{e,keys,g}=marks(r),q=e.questions[i],a=r.ans[i],k=keys[i+1],flag=r.flag||{};
+  const r=rec.results[pi],{e,keys,g}=marks(r),q=e.questions[i],a=r.ans[i],k=keys[i+1],flag=r.flag||{},hide=e.part!=='toan';wideMenu=!hide;
   const list=e.questions.map((_,j)=>j).filter(j=>!wrong||g[j]===false), at=list.indexOf(i);
   const old=app.querySelector('[data-g]'),keep=old&&old.dataset.g===e.id+q.group?old.scrollTop:0;
   const n=e.questions.length, done=e.questions.filter((_,j)=>answered(r.ans[j])).length;
@@ -278,9 +296,9 @@ function review(rec,pi,i,wrong){
   const card=`${qhtml(e,i,a,flag[i])}<div class="after"><p class="${g[i]?'good':g[i]==null?'mute':'bad'}">${verdict}</p>
    ${g[i]!=null&&(q.img||q.type==='fill'||q.type==='drag')?`<p>Đáp án đúng: <span class="good">${showKey(q,k)}</span></p>`:''}
    ${ex?`<div class="explain"><h3>Lời giải chi tiết</h3><p>${math(ex)}</p></div>`:''}</div>`;
-  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div>
+  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div>
   <div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${card}</div></div>`:card}</div><div id="sheetbg"></div>
-  <aside class="side">
+  <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row mode"><span>Chế độ: Xem lại bài</span><strong>Đã Nộp</strong></div>
   ${rec.results.length>1?`<div class="row tabs">${rec.results.map((x,p)=>`<button data-part="${p}" class="${p===pi?'pri':''}">${PARTS[exam(x.exam).part].name.replace('Tư duy ','')}</button>`).join('')}</div>`:''}
   <div class="row"><span>Chỉ thị màu sắc:</span><span class="dot" title="Chưa làm">${n-done}</span><span class="dot done" title="Đã làm">${done}</span><span class="dot flag" title="Đánh dấu">${Object.values(flag).filter(Boolean).length}</span></div>
@@ -288,16 +306,16 @@ function review(rec,pi,i,wrong){
   <div class="grid">${e.questions.map((_,j)=>`<button class="dot ${g[j]==null?'':g[j]?'ok':'no'} ${j===i?'now':''}" data-go="${j}" aria-label="Câu ${j+1}: ${g[j]==null?'chưa có đáp án':g[j]?'đúng':'sai'}">${j+1}</button>`).join('')}</div>
   <div class="row"><span>Bạn đã hoàn thành</span><b>${done}/${n} câu</b></div><div class="prog"><i style="width:${done/n*100}%"></i></div><div class="mute pct">${Math.round(done/n*100)}%</div>
   <button id="back">Về bảng điểm</button></aside>
-  <div class="bar"><button id="prev" ${at>0?'':'disabled'} aria-label="Câu trước">‹</button><button class="next" id="nx" ${at<list.length-1?'':'disabled'}>Câu tiếp ›</button><span>Thời gian làm câu hiện tại</span><b class="clock">${fmt(r.time[i]||0)}</b><button class="mob" id="sheet">Câu ${i+1}/${n}</button></div></div>`);
+  <div class="bar"><button id="prev" ${at>0?'':'disabled'} aria-label="Câu trước">‹</button><button class="next" id="nx" ${at<list.length-1?'':'disabled'}>Câu tiếp ›</button><span>Thời gian làm câu hiện tại</span><b class="clock">${fmt(r.time[i]||0)}</b><button class="mob" id="sheet">Câu ${i+1}/${n}</button>${hide?'<div class="dbar"><span>Chế độ xem lại</span><button class="pri" id="menu">Hiện Menu</button></div>':''}</div></div>`);
   const main=app.querySelector('.main');
   app.querySelector('#layout')?.addEventListener('click',()=>{layout=stacked()?'split':'stack';store.set('tsad_layout',layout);review(rec,pi,i,wrong)});
   main.querySelectorAll('input,button,.drop').forEach(x=>{x.disabled=true;x.removeAttribute('tabindex');x.removeAttribute('draggable')});
   if(g[i]!=null){
     const tag=(el,good)=>el.insertAdjacentHTML('beforeend',`<em class="${good?'good':'bad'}">${good?'Đúng':'Sai'}</em>`);
-    if(q.type==='single'||q.type==='multi')main.querySelectorAll('.opt').forEach((o,j)=>{const right=String(k).toUpperCase().includes(L[j]),mine=q.type==='single'?a===j:a?.includes(j);if(right||mine)q.img?o.classList.add(right?'right':'wrong'):tag(o,right)});
+    if(q.type==='single'||q.type==='multi')main.querySelectorAll('.opt').forEach((o,j)=>{const right=String(k).toUpperCase().includes(L[j]),mine=q.type==='single'?a===j:a?.includes(j);if(right||mine)tag(o,right)});
     if(q.type==='tf'){const ks=[...k].filter(c=>/[ĐS]/i.test(c));main.querySelectorAll('.tf tr').forEach((tr,j)=>tr.insertAdjacentHTML('beforeend',j?`<td class="good">${ks[j-1].toUpperCase()==='Đ'?'Đúng':'Sai'}</td>`:'<th>Đáp án</th>'))}
   }
-  mobile(q,i,keep);
+  mobile(q,i,keep);drawer();
   app.querySelector('#prev').onclick=()=>review(rec,pi,list[at-1],wrong);
   app.querySelector('#nx').onclick=()=>review(rec,pi,list[at+1],wrong);
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const j=+b.dataset.go;review(rec,pi,j,wrong&&g[j]===false)});

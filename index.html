@@ -162,6 +162,37 @@ label{display:block;margin-bottom:6px}.login{max-width:440px;margin:8vh auto;tex
  .score{padding:18px;border-radius:16px}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chips button{flex:none}
  .acts button{width:100%;margin-bottom:8px}
 }
+/* Đúng/Sai: chữ luôn nằm trên một dòng, hai cột bằng nhau, vùng bấm lớn */
+.tf th{white-space:nowrap}.tf td+td,.tf th+th{width:74px;padding:6px 4px;text-align:center}.tf th:first-child{width:auto}
+.tf button{width:100%;min-height:44px;display:grid;place-items:center}
+.ro .tf td.good,.ro .tf th:nth-child(4){width:74px;white-space:nowrap}
+@media(max-width:600px){.tf td+td,.tf th+th,.ro .tf td.good,.ro .tf th:nth-child(4){width:56px;padding:6px 2px;font-size:14px}.ro .tf td+td,.ro .tf th+th{width:48px}}
+/* Câu hỏi Khoa học: ảnh cắt theo từng phần, bố cục như Đọc hiểu */
+.iq{width:100%;max-width:900px;container-type:inline-size}
+.crop{display:block;max-width:100%;height:auto;background:#fff;border-radius:4px;cursor:zoom-in}
+.stem .crop+.crop{margin-top:6px}
+.opts.col{grid-template-columns:1fr;gap:8px}.opts.col .opt{align-items:center}.ot{display:flex;gap:8px;align-items:center;flex:1;min-width:0}.ot .crop{cursor:pointer}
+.tf td .crop{cursor:zoom-in}
+.ans{display:flex;flex-direction:column;gap:10px;margin-top:12px}.ans label{margin:0}.ans .drop{min-width:180px;max-width:calc(100% - 40px)}
+.badge circle{fill:#4461d7}.badge text{fill:#fff;font:700 13px sans-serif;text-anchor:middle;dominant-baseline:central}
+.chip img,.drop img{max-width:100%}
+:root[data-mode=dark] .crop{filter:brightness(.82) contrast(1.05)}
+/* Đọc hiểu, Khoa học: menu ẩn mặc định */
+#exam.drawer{grid-template:"top" auto "main" minmax(0,1fr) "bar" auto / minmax(0,1fr)}
+.dbar{margin-left:auto;display:flex;align-items:center;gap:14px}.dbar button{min-height:46px}
+.close{width:100%;margin-bottom:8px;font-weight:600}
+.drawer .side{position:fixed;top:0;bottom:0;right:0;width:min(400px,92vw);z-index:12;box-shadow:-8px 0 30px #0005;transform:translateX(110%);visibility:hidden;transition:transform .2s}
+.drawer.open .side{transform:none;visibility:visible}.drawer.open #sheetbg{display:block;position:fixed;inset:0;background:#0007;z-index:11}
+.drawer .main>.q,.drawer.stack .split{max-width:1000px;margin-left:auto;margin-right:auto}
+@media(max-width:960px){
+ #exam.drawer{display:block}
+ .drawer .side{top:auto;left:0;width:auto;transform:translateY(110%)}.drawer.open .side{transform:none}
+ .drawer .mobtop,.drawer .bar #sheet{display:none}
+ .drawer .dbar{grid-column:1/-1;grid-row:1;margin:0;justify-content:space-between}.drawer .bar>.dbar span{display:inline}
+ .drawer .bar #prev{grid-column:1}.drawer .bar #nx{grid-column:2/4}
+}
+.zoomhint{display:none}@media(max-width:600px){.zoomhint{display:block}}
+.q+.q .zoomhint{display:none}
 </style>
 <div id="app"></div>
 <div id="modal" hidden></div>
