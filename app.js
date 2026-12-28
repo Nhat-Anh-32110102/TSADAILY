@@ -8,9 +8,48 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const L='ABCDEFGH';
 function typeset(){if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear&&MathJax.typesetClear();MathJax.typesetPromise([app]).catch(()=>{})}else setTimeout(typeset,200)}
-const math=h=>h.replace(/\$([^$]+)\$/g,'$$\\displaystyle $1$$');
+const math=h=>h.replace(/\$\$[\s\S]+?\$\$|\$([^$]+)\$/g,(m,x)=>x==null?m:'$\\displaystyle '+x+'$');
 function view(html){app.innerHTML=html;typeset()}
-const stop=()=>{clearInterval(timer);timer=null};
+let endDrag=null;
+const stop=()=>{clearInterval(timer);timer=null;endDrag?.()};
+/* ---------- Kéo/thả: mỗi đáp án (định danh bằng số thứ tự trong q.bank) chỉ nằm trong tối đa MỘT ô ---------- */
+const blanks=q=>q.box?.length??q.stem.split('[[_]]').length-1;
+function uniq(q,a){const seen=new Set();return Array.from({length:blanks(q)},(_,k)=>{const v=a?.[k];if(!Number.isInteger(v)||v<0||v>=q.bank.length||seen.has(v))return null;seen.add(v);return v})}
+function place(q,a,k,j){const n=uniq(q,a);if(j!=null)n.forEach((v,x)=>{if(v===j)n[x]=null});n[k]=j;return n}
+const tidy=(e,ans)=>e.questions.forEach((q,i)=>{if(q.type==='drag'&&ans[i])ans[i]=uniq(q,ans[i])});
+document.addEventListener('touchmove',ev=>{if(document.body.classList.contains('dragging'))ev.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest?.('.chip,.drop')&&matchMedia('(pointer:coarse)').matches)ev.preventDefault()});
+/* Kéo bằng chuột hoặc cảm ứng (giữ ~0,2 giây rồi kéo; vuốt nhanh vẫn cuộn trang) */
+function startDrag(down,src,main,onEnd){
+  const x0=down.clientX,y0=down.clientY,touch=down.pointerType!=='mouse';let ghost=null,x=x0,y=y0,raf=0,over=null,hold=0;
+  const under=()=>document.elementFromPoint(x,y);
+  const slot=()=>{const d=under()?.closest('.drop');return d&&main.contains(d)&&d.dataset.q===src.dataset.q?d:null};
+  const scroller=el=>{for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){const o=getComputedStyle(el).overflowY;if((o==='auto'||o==='scroll')&&el.scrollHeight>el.clientHeight+1)return el}return document.scrollingElement};
+  const draw=()=>{const w=ghost.offsetWidth,h=ghost.offsetHeight,vw=document.documentElement.clientWidth;
+    ghost.style.left=Math.max(2,Math.min(x-w/2,vw-w-2))+'px';ghost.style.top=Math.max(2,Math.min(y-h-(touch?14:-8),innerHeight-h-2))+'px';
+    const t=slot();if(t!==over){over?.classList.remove('over');t?.classList.add('over');over=t}};
+  // vùng nhìn thấy thật: trừ thanh tiêu đề và thanh nút cố định trên điện thoại
+  const edges=()=>{const t=document.querySelector('#exam .top'),b=document.querySelector('#exam .bar');
+    return [t&&getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:46,b&&getComputedStyle(b).position==='fixed'?b.getBoundingClientRect().top:innerHeight-66]};
+  const loop=()=>{const [top,bot]=edges(),step=y<top+24?-10:y>bot-24?10:0;if(step){const u=under(),s=scroller(u&&main.contains(u)?u:src);s&&(s.scrollTop+=step);draw()}raf=requestAnimationFrame(loop)};
+  const lift=()=>{clearTimeout(hold);ghost=document.createElement('div');ghost.className='dragghost';ghost.innerHTML=src.innerHTML;document.body.append(ghost);document.body.classList.add('dragging');getSelection()?.removeAllRanges();src.classList.add('lifted');draw();raf=requestAnimationFrame(loop)};
+  const move=ev=>{if(ev.pointerId!==down.pointerId)return;x=ev.clientX;y=ev.clientY;
+    if(ghost)return draw();
+    const far=Math.hypot(x-x0,y-y0);if(touch){if(far>9)end()}else if(far>5)lift()};
+  const end=()=>{clearTimeout(hold);cancelAnimationFrame(raf);removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',cancel);
+    ghost?.remove();over?.classList.remove('over');src.classList.remove('lifted');document.body.classList.remove('dragging');endDrag=null};
+  const cancel=ev=>{if(ev.pointerId===down.pointerId)end()};
+  const up=ev=>{if(ev.pointerId!==down.pointerId)return;x=ev.clientX;y=ev.clientY;
+    if(!ghost)return end();
+    const t=slot();end();
+    const swallow=c=>{c.stopPropagation();c.preventDefault()};addEventListener('click',swallow,{capture:true,once:true});setTimeout(()=>removeEventListener('click',swallow,{capture:true}),50);
+    onEnd(t)};
+  endDrag?.();endDrag=end;
+  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',cancel);
+  if(touch)hold=setTimeout(lift,220);
+}
+let mj=Promise.resolve();
+const typesetIn=el=>{if(window.MathJax?.typesetPromise)mj=mj.then(()=>el.isConnected&&MathJax.typesetPromise([el])).catch(()=>{})};
 function confirmBox(msg,yes,fn){modal.innerHTML=`<div class="card"><p>${msg}</p><button class="pri" id="y">${yes}</button> <button id="n">Quay lại</button></div>`;modal.hidden=false;
   modal.querySelector('#n').onclick=()=>modal.hidden=true;modal.querySelector('#y').onclick=()=>{modal.hidden=true;fn()}}
 
@@ -29,6 +68,13 @@ document.addEventListener('click',ev=>{
 const HIST='tsad_history',HMAX=20;
 const history20=()=>store.get(HIST,[]).slice(0,HMAX);
 function goto(h){if(location.hash===h)nav();else location.hash=h}
+function goHome(){
+  const inExam=S&&(app.querySelector('#exam:not(.ro)')||app.querySelector('#br'));
+  const go=()=>{if(S?.part&&app.querySelector('#exam:not(.ro)')){lap();save()}modal.hidden=true;goto('#/')};
+  inExam?confirmBox('Về trang chủ? Câu trả lời đã được lưu, bạn có thể bấm “Tiếp tục bài đang làm” để làm tiếp. Đồng hồ vẫn tiếp tục chạy.','Về trang chủ',go):go();
+}
+document.addEventListener('click',ev=>{if(ev.target.closest('.brand,[data-home]'))goHome()});
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('brand')){ev.preventDefault();goHome()}});
 function nav(){
   const h=location.hash;
   if(h.startsWith('#/de'))return picker(h.split('/')[2]);
@@ -45,7 +91,7 @@ function startExam(queue){
   const go=()=>{S={queue,idx:0,stage:'info',results:[]};save();goto('#/thi')};
   S?confirmBox('Bài đang làm dở sẽ bị hủy.','Bắt đầu bài mới',go):go();
 }
-const header=()=>`<div class="hdr"><div class="brand">TSADAILY</div><div>${themeBtn()}</div></div>`;
+const header=()=>`<div class="hdr"><div class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</div><div>${themeBtn()}</div></div>`;
 function home(){
   stop();modal.hidden=true;
   const full=Object.keys(PARTS).every(p=>of(p).length),hist=history20();
@@ -54,7 +100,7 @@ function home(){
   <h2>Chọn chế độ luyện</h2><div class="modes">
   ${Object.entries(PARTS).map(([p,v])=>`<div class="card"><h3>Luyện ${v.name.toLowerCase()}</h3><div class="mute">${v.q} câu, ${v.min} phút</div><button class="pri" data-start="${p}">Vào phòng thi</button></div>`).join('')}
   <div class="card"><h3>Đề TSA đầy đủ 3 phần</h3><div class="mute">100 câu, 150 phút, nghỉ tối đa 10 phút giữa các phần</div><button class="pri" data-start="full" ${full?'':'disabled'}>Vào phòng thi</button></div></div>
-  ${hist.length?`<h2>Lịch sử làm bài trên máy này (20 lần gần nhất)</h2><div class="card">${hist.map((h,i)=>`<div class="row"><span>${new Date(h.t).toLocaleString('vi-VN')} · ${h.results.map(r=>esc(exam(r.exam)?.title||r.exam)).join(', ')}</span><button data-hist="${i}">Xem lại</button></div>`).join('')}</div>`:''}</div>`);
+  ${hist.length?`<h2>Lịch sử làm bài trên máy này (20 lần gần nhất)</h2><div class="card">${hist.map((h,i)=>`<div class="row"><span>${new Date(h.t).toLocaleString('vi-VN')} · ${h.results.map(r=>esc(exam(r.exam)?.title||r.exam)).join(', ')}</span><button data-hist="${i}">Xem lại</button></div>`).join('')}</div>`:''}<p class="mute ver">Bản cập nhật 28/12/2026</p></div>`);
   app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>goto('#/de/'+b.dataset.start));
   app.querySelector('[data-a=resume]')?.addEventListener('click',()=>goto('#/thi'));
   app.querySelector('[data-a=drop]')?.addEventListener('click',()=>confirmBox('Hủy bài đang làm? Câu trả lời sẽ mất.','Hủy bài',()=>{S=null;save();home()}));
@@ -70,7 +116,7 @@ function picker(part){
   stop();modal.hidden=true;part=part||'all';
   const done=new Set(history20().flatMap(h=>h.results.map(r=>r.exam)));
   const tabs=[['all','Tất cả',TSA.exams.length],...Object.keys(PARTS).map(p=>[p,PARTS[p].name.replace('Tư duy ',''),of(p).length]),['full','Đề đủ 3 phần',presets().length||'']];
-  view(`<div class="wrap pick">${header()}<h1>Chọn đề thi</h1>
+  view(`<div class="wrap pick">${header()}<button class="backhome" data-home><span aria-hidden="true">←</span> Quay lại trang chủ</button><h1>Chọn đề thi</h1>
   <div class="chips">${tabs.map(([k,n,c])=>`<button data-tab="${k}" class="${k===part?'on':''}">${n} ${c}</button>`).join('')}${part==='full'?'':`<button id="todo" class="${filt.todo?'on':''}" aria-pressed="${filt.todo}">Chỉ đề chưa làm</button>`}</div>
   ${part==='full'?'':`<input class="txt" id="find" type="search" placeholder="Tìm theo tên đề…" aria-label="Tìm đề" value="${esc(filt.q)}">`}<div id="list"></div></div>`);
   const card=(label,big,title,info,attr)=>`<article class="ex"><div class="cover"><small>${label}</small><b class="${big.length>3?'long':''}">${big}</b></div><div class="info2"><h3>${esc(title)}</h3><div class="mute">${info}</div><button ${attr}>Làm đề này →</button></div></article>`;
@@ -101,7 +147,7 @@ function need(ids,fn){
   stop();view('<div class="wrap"><div class="card">Đang tải đề, vui lòng chờ…</div></div>');
   const fail=()=>{view('<div class="wrap"><div class="card"><p>Không tải được đề. Kiểm tra mạng rồi thử lại.</p><button id="again">Thử lại</button></div></div>');app.querySelector('#again').onclick=()=>need(ids,fn)};
   if(e.loader)return void e.loader().then(()=>need(ids,fn),fail);
-  const t=document.createElement('script');t.src=e.src;t.onload=()=>e.questions?need(ids,fn):t.onerror();
+  const t=document.createElement('script');t.src=e.src+(location.protocol.startsWith('http')?'?v=20261228':'');t.onload=()=>e.questions?need(ids,fn):t.onerror();
   t.onerror=()=>{t.remove();fail()};
   document.head.append(t);
 }
@@ -113,7 +159,7 @@ const stacked=()=>(layout??(innerWidth<(wideMenu?1500:1200)?'stack':'split'))===
 /* ---------- Thông tin bài thi & nghỉ ---------- */
 function info(){
   stop();const e=exam(S.queue[S.idx]),p=PARTS[e.part];
-  view(`<div class="wrap" style="max-width:520px"><div class="card"><div class="hdr"><div class="brand">TSADAILY</div>${themeBtn()}</div><h1>Thông tin bài thi</h1><table class="info">
+  view(`<div class="wrap" style="max-width:520px"><div class="card"><div class="hdr"><div class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</div>${themeBtn()}</div><h1>Thông tin bài thi</h1><table class="info">
   <tr><td>Phần thi</td><td>${p.name}</td></tr><tr><td>Đề</td><td>${e.title}</td></tr><tr><td>Số câu</td><td>${e.questions.length}</td></tr><tr><td>Thời gian</td><td>${p.min} phút</td></tr></table>
   <p class="mute">Đồng hồ chạy ngay khi bạn vào thi và không dừng khi đóng trang. Dùng Ctrl và dấu - hoặc + để thu nhỏ, phóng to màn hình.</p>
   <button class="pri" id="go">Vào thi</button> <button id="back">Về trang chủ</button></div></div>`);
@@ -122,7 +168,7 @@ function info(){
 function begin(){const e=exam(S.queue[S.idx]),now=Date.now();S.stage='run';S.part={start:now,end:now+PARTS[e.part].min*60000,ans:{},flag:{},time:{},cur:0};save();run()}
 function rest(){
   stop();const next=S.queue.slice(S.idx);
-  view(`<div class="wrap" style="max-width:520px"><div class="card"><div class="hdr"><div class="brand">TSADAILY</div>${themeBtn()}</div><h1>Nghỉ giữa giờ</h1><p>Phần thi tiếp theo tự bắt đầu sau <span class="clock" id="br"></span></p>
+  view(`<div class="wrap" style="max-width:520px"><div class="card"><div class="hdr"><div class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</div>${themeBtn()}</div><h1>Nghỉ giữa giờ</h1><p>Phần thi tiếp theo tự bắt đầu sau <span class="clock" id="br"></span></p>
   <h2>Danh sách bài thi tiếp theo</h2>${next.map((id,i)=>`<div class="row"><span>${PARTS[exam(id).part].name}<br><span class="mute">${exam(id).title}</span></span><button ${i?'disabled':'class="pri" id="go"'}>Tiếp tục</button></div>`).join('')}</div></div>`);
   app.querySelector('#go').onclick=()=>{stop();begin()};
   const tick=()=>{const left=(S.breakEnd-Date.now())/1000;if(left<=0){stop();return begin()}app.querySelector('#br').textContent=fmt(left)};
@@ -158,7 +204,7 @@ function imgq(q,i,a){
     w=(c.opts?'':'<i class="mute">A, B, C, D là các phương án trong ảnh theo thứ tự từ trên xuống.</i>')+(q.type==='multi'?'<i class="mute">Có thể chọn nhiều đáp án.</i>':'')+`<div class="opts col ${q.type}">${q.box.map((_,j)=>`<button class="opt ${on(j)?'on':''}" data-q="${i}" data-o="${j}" aria-pressed="${!!on(j)}" aria-label="Phương án ${L[j]}"><span class="mark"></span><span class="ot"><b>${L[j]}.</b>${c.opts?crop(q,c.opts[j],'Nội dung phương án '+L[j],(b=>`<rect x="${b[0]*q.ar[0]-3}" y="${b[1]*q.ar[1]-3}" width="${b[2]*q.ar[0]+6}" height="${b[3]*q.ar[1]+6}" fill="#fff"/>`)(q.box[j])):''}</span></button>`).join('')}</div>`}
   if(q.type==='tf')w=`<table class="tf"><tr><th>Mệnh đề</th><th>Đúng</th><th>Sai</th></tr>${q.box.map((_,k)=>`<tr><td>${c.rows?crop(q,c.rows[k],'Mệnh đề '+L[k].toLowerCase()):'<b>'+L[k].toLowerCase()+'.</b>'}</td>${[true,false].map(v=>`<td><button data-q="${i}" data-k="${k}" data-v="${v}" aria-label="${L[k]} ${v?'Đúng':'Sai'}" aria-pressed="${a?.[k]===v}"><span class="mark ${a?.[k]===v?'on':''}"></span></button></td>`).join('')}</tr>`).join('')}</table>`;
   if(q.type==='fill')w=`<div class="ans">${q.box.map((_,k)=>`<label><b>(${k+1})</b> <input class="blank" data-q="${i}" data-k="${k}" value="${esc(a?.[k])}" aria-label="Ô trả lời ${k+1}" autocomplete="off"></label>`).join('')}</div>`;
-  if(q.type==='drag')w=`<div class="bank">${q.bank.map((b,j)=>`<button class="chip" draggable="true" data-q="${i}" data-j="${j}">${b}</button>`).join('')}</div><i class="mute">Kéo ô thích hợp thả vào chỗ trống, hoặc bấm chọn ô rồi bấm vào chỗ trống. Bấm vào chỗ đã điền để xóa.</i><div class="ans">${q.box.map((_,k)=>{const v=a?.[k];return `<div><b>(${k+1})</b> <span class="drop ${v!=null?'filled':''}" tabindex="0" role="button" data-q="${i}" data-k="${k}" ${v!=null?'draggable="true"':''}>${v!=null?q.bank[v]:''}</span></div>`}).join('')}</div>`;
+  if(q.type==='drag')w=`<div class="bank">${q.bank.map((b,j)=>`<button class="chip" data-q="${i}" data-j="${j}">${b}</button>`).join('')}</div><i class="mute">Kéo ô thích hợp thả vào chỗ trống, hoặc bấm chọn ô rồi bấm vào chỗ trống. Bấm vào chỗ đã điền để xóa.</i><div class="ans">${q.box.map((_,k)=>{const v=a?.[k];return `<div><b>(${k+1})</b> <span class="drop ${v!=null?'filled':''}" tabindex="0" role="button" data-q="${i}" data-k="${k}" >${v!=null?q.bank[v]:''}</span></div>`}).join('')}</div>`;
   return `<div class="iq">${stem}<i class="mute zoomhint">Chạm vào ảnh để phóng to. Xoay ngang điện thoại để chữ to hơn.</i>${w}</div>`;
 }
 const passage=(e,g)=>e.passages[g].startsWith('data:')?`<img class="pimg" src="${e.passages[g]}" alt="Ngữ liệu">`:math(e.passages[g]);
@@ -166,8 +212,8 @@ function qhtml(e,i,a,flag){
   const q=e.questions[i];a=a??null;
   if(q.img)return `<div class="q" id="q${i}"><div class="num">${i+1}</div><div class="body">${imgq(q,i,a)}</div><button class="flagbtn ${flag?'on':''}" data-flag="${i}" title="Đánh dấu câu chưa chắc chắn" aria-pressed="${!!flag}">⚑</button></div>`;let stem=q.stem,extra='';
   if(q.type==='fill'){let k=0;stem=stem.replace(/\[\[_\]\]/g,()=>`<input class="blank" data-q="${i}" data-k="${k}" value="${esc(a?.[k])}" aria-label="Ô trả lời ${++k}" autocomplete="off">`)}
-  if(q.type==='drag'){let k=0;stem=stem.replace(/\[\[_\]\]/g,()=>{const v=a?.[k];return `<span class="drop ${v!=null?'filled':''}" tabindex="0" role="button" data-q="${i}" data-k="${k++}" ${v!=null?'draggable="true"':''}>${v!=null?math(q.bank[v]):''}</span>`});
-    stem=`<div class="bank">${q.bank.map((b,j)=>`<button class="chip" draggable="true" data-q="${i}" data-j="${j}">${math(b)}</button>`).join('')}</div><i class="mute">Kéo ô thích hợp thả vào chỗ trống, hoặc bấm chọn ô rồi bấm vào chỗ trống. Bấm vào chỗ đã điền để xóa.</i><br>`+math(stem)}
+  if(q.type==='drag'){let k=0;const u=uniq(q,a);stem=stem.replace(/\[\[_\]\]/g,()=>{const v=u[k];return `<span class="drop ${v!=null?'filled':''}" tabindex="0" role="button" aria-label="Ô trống ${k+1}" data-q="${i}" data-k="${k++}">${v!=null?math(q.bank[v]):''}</span>`});
+    stem=`<div class="bank">${q.bank.map((b,j)=>{const at=u.indexOf(j);return `<button class="chip ${at<0?'':'used'}" data-q="${i}" data-j="${j}" ${at<0?'':`title="Đang ở ô ${at+1}"`}>${math(b)}</button>`}).join('')}</div><i class="mute">Kéo đáp án vào chỗ trống, hoặc bấm chọn đáp án rồi bấm vào chỗ trống. Mỗi đáp án chỉ dùng cho một ô. Kéo ra ngoài hoặc bấm vào ô đã điền để gỡ.</i><br>`+math(stem)}
   else stem=math(stem);
   if(q.type==='single'||q.type==='multi'){const on=j=>q.type==='single'?a===j:a?.includes(j);
     extra=(q.type==='multi'?'<i class="mute">Có thể chọn nhiều đáp án.</i>':'')+`<div class="opts ${q.type}">${q.opts.map((o,j)=>`<button class="opt ${on(j)?'on':''}" data-q="${i}" data-o="${j}" aria-pressed="${!!on(j)}"><span class="mark"></span><span><b>${L[j]}.</b> ${math(o)}</span></button>`).join('')}</div>`}
@@ -176,12 +222,13 @@ function qhtml(e,i,a,flag){
 }
 function run(){
   stop();const e=exam(S.queue[S.idx]),P=S.part,p=PARTS[e.part],n=e.questions.length;
+  tidy(e,P.ans);save();
   if(Date.now()>=P.end)return finish();
   const i=P.cur,q=e.questions[i],hide=e.part!=='toan';since=Date.now();sel=null;wideMenu=!hide;
   const old=app.querySelector('[data-g]'),keep=old&&old.dataset.g===e.id+q.group?old.scrollTop:0;
   const one=j=>qhtml(e,j,P.ans[j],P.flag[j]);
   const main=q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${e.questions.map((x,j)=>x.group===q.group?one(j):'').join('')}</div></div>`:one(i);
-  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
+  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
   <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row"><span>Thời gian còn lại</span><span class="clock" id="left"></span><button class="pri" id="submit">Nộp bài</button></div>
   <div class="row"><span>Chỉ thị màu sắc:</span><span class="dot" id="c0" title="Chưa làm"></span><span class="dot done" id="c1" title="Đã làm"></span><span class="dot flag" id="c2" title="Đánh dấu"></span></div>
@@ -214,22 +261,22 @@ function refresh(e){
 function wire(e){
   const main=app.querySelector('.main'),P=S.part;
   const done=()=>{save();refresh(e)};
-  const redraw=i=>{const el=main.querySelector('#q'+i);el.outerHTML=qhtml(e,i,P.ans[i],P.flag[i]);done();if(window.MathJax?.typesetPromise)MathJax.typesetPromise([main]).catch(()=>{})};
-  const put=(i,k,v)=>{const a=(P.ans[i]||Array(e.questions[i].box?.length??e.questions[i].stem.split('[[_]]').length-1).fill(null)).slice();a[k]=v;P.ans[i]=a;sel=null;redraw(i)};
+  const redraw=i=>{main.querySelector('#q'+i).outerHTML=qhtml(e,i,P.ans[i],P.flag[i]);done();typesetIn(main.querySelector('#q'+i))};
+  const put=(i,k,j)=>{P.ans[i]=place(e.questions[i],P.ans[i],k,j);sel=null;redraw(i)};
   main.onclick=ev=>{const t=ev.target.closest('[data-q],[data-flag]');if(!t)return;
     if(t.dataset.flag!=null){const i=+t.dataset.flag;P.flag[i]=!P.flag[i];return redraw(i)}
     const i=+t.dataset.q,q=e.questions[i];
     if(t.dataset.o!=null){const j=+t.dataset.o;if(q.type==='single')P.ans[i]=j;else{const s=new Set(P.ans[i]||[]);s.has(j)?s.delete(j):s.add(j);P.ans[i]=[...s].sort()}return redraw(i)}
     if(t.dataset.v!=null){const a=(P.ans[i]||q.stm.map(()=>null)).slice();a[+t.dataset.k]=t.dataset.v==='true';P.ans[i]=a;return redraw(i)}
-    if(t.classList.contains('chip')){main.querySelectorAll('.chip.sel').forEach(c=>c.classList.remove('sel'));sel={i,j:+t.dataset.j};t.classList.add('sel')}
+    if(t.classList.contains('chip')){const j=+t.dataset.j,again=sel&&sel.i===i&&sel.j===j;main.querySelectorAll('.chip.sel').forEach(c=>c.classList.remove('sel'));sel=again?null:{i,j};if(!again)t.classList.add('sel')}
     if(t.classList.contains('drop')){if(sel&&sel.i===i)put(i,+t.dataset.k,sel.j);else if(t.classList.contains('filled'))put(i,+t.dataset.k,null)}
   };
   main.onkeydown=ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList.contains('drop')){ev.preventDefault();ev.target.click()}};
   main.oninput=ev=>{const t=ev.target;if(!t.classList.contains('blank'))return;const i=+t.dataset.q,a=(P.ans[i]||[]).slice();a[+t.dataset.k]=t.value;P.ans[i]=a;done()};
-  main.ondragstart=ev=>{const t=ev.target.closest?.('.chip,.drop');if(!t)return;const i=+t.dataset.q;ev.dataTransfer.setData('text',JSON.stringify(t.classList.contains('chip')?{i,j:+t.dataset.j}:{i,j:P.ans[i][+t.dataset.k],from:+t.dataset.k}))};
-  main.ondragover=ev=>{if(ev.target.closest('.drop'))ev.preventDefault()};
-  main.ondrop=ev=>{const t=ev.target.closest('.drop');if(!t)return;ev.preventDefault();let d;try{d=JSON.parse(ev.dataTransfer.getData('text'))}catch(x){return}const i=+t.dataset.q;if(d.i!==i)return;
-    if(d.from!=null&&P.ans[i])P.ans[i][d.from]=null;put(i,+t.dataset.k,d.j)};
+  main.onpointerdown=ev=>{if(ev.button>0||!ev.isPrimary)return;const src=ev.target.closest('.chip,.drop.filled');if(!src||src.disabled)return;
+    const i=+src.dataset.q,q=e.questions[i];if(q.type!=='drag')return;
+    const from=src.classList.contains('drop')?+src.dataset.k:null,j=from==null?+src.dataset.j:uniq(q,P.ans[i])[from];
+    startDrag(ev,src,main,t=>{if(S?.part!==P)return;if(t)put(i,+t.dataset.k,j);else if(from!=null)put(i,from,null)})};
 }
 function finish(){
   stop();modal.hidden=true;const P=S.part;lap();
@@ -275,7 +322,7 @@ function score(rec){
   stop();modal.hidden=true;
   const all=rec.results.map(marks), ok=p=>all.filter(x=>x.e.part===p).reduce((s,x)=>s+x.g.filter(v=>v===true).length,0);
   const total=Object.keys(PARTS).reduce((s,p)=>s+ok(p),0), skip=all.reduce((s,x)=>s+x.g.filter(v=>v==null).length,0);
-  view(`<div class="wrap" style="max-width:760px"><div class="hdr"><div class="brand">TSADAILY</div>${themeBtn()}</div><h1 class="title">Bài luyện thi TSA · ${new Date(rec.t).toLocaleDateString('vi-VN')}</h1>
+  view(`<div class="wrap" style="max-width:760px"><div class="hdr"><div class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</div>${themeBtn()}</div><h1 class="title">Bài luyện thi TSA · ${new Date(rec.t).toLocaleDateString('vi-VN')}</h1>
   <p class="mute">${all.map(x=>x.e.title).join(', ')}</p>
   <div class="score"><div class="big"><span>Điểm TSA</span><b>${total.toFixed(2)}</b></div>
   <div><b>Số câu đúng:</b><p>Tư duy Toán học: <b>${ok('toan')}</b></p><p>Tư duy Đọc hiểu: <b>${ok('doc')}</b></p><p>Tư duy Khoa học/Giải quyết vấn đề: <b>${ok('khoa')}</b></p></div></div>
@@ -296,7 +343,7 @@ function review(rec,pi,i,wrong){
   const card=`${qhtml(e,i,a,flag[i])}<div class="after"><p class="${g[i]?'good':g[i]==null?'mute':'bad'}">${verdict}</p>
    ${g[i]!=null&&(q.img||q.type==='fill'||q.type==='drag')?`<p>Đáp án đúng: <span class="good">${showKey(q,k)}</span></p>`:''}
    ${ex?`<div class="explain"><h3>Lời giải chi tiết</h3><p>${math(ex)}</p></div>`:''}</div>`;
-  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div>
+  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div>
   <div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${card}</div></div>`:card}</div><div id="sheetbg"></div>
   <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row mode"><span>Chế độ: Xem lại bài</span><strong>Đã Nộp</strong></div>
@@ -309,7 +356,7 @@ function review(rec,pi,i,wrong){
   <div class="bar"><button id="prev" ${at>0?'':'disabled'} aria-label="Câu trước">‹</button><button class="next" id="nx" ${at<list.length-1?'':'disabled'}>Câu tiếp ›</button><span>Thời gian làm câu hiện tại</span><b class="clock">${fmt(r.time[i]||0)}</b><button class="mob" id="sheet">Câu ${i+1}/${n}</button>${hide?'<div class="dbar"><span>Chế độ xem lại</span><button class="pri" id="menu">Hiện Menu</button></div>':''}</div></div>`);
   const main=app.querySelector('.main');
   app.querySelector('#layout')?.addEventListener('click',()=>{layout=stacked()?'split':'stack';store.set('tsad_layout',layout);review(rec,pi,i,wrong)});
-  main.querySelectorAll('input,button,.drop').forEach(x=>{x.disabled=true;x.removeAttribute('tabindex');x.removeAttribute('draggable')});
+  main.querySelectorAll('input,button,.drop').forEach(x=>{x.disabled=true;x.removeAttribute('tabindex');x.classList.remove('filled-drag')});
   if(g[i]!=null){
     const tag=(el,good)=>el.insertAdjacentHTML('beforeend',`<em class="${good?'good':'bad'}">${good?'Đúng':'Sai'}</em>`);
     if(q.type==='single'||q.type==='multi')main.querySelectorAll('.opt').forEach((o,j)=>{const right=String(k).toUpperCase().includes(L[j]),mine=q.type==='single'?a===j:a?.includes(j);if(right||mine)tag(o,right)});

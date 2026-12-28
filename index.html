@@ -108,7 +108,7 @@ input.blank{border:0;border-bottom:2px solid var(--blue);width:200px;max-width:1
 .top .tools{margin-left:auto;display:flex;gap:8px;align-self:center}#layout{margin-left:0!important}
 /* Công thức dài: cuộn trong khung, không đẩy rộng trang */
 .body mjx-container,.passage mjx-container,.explain mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
-.body mjx-container:not([display=true]){display:inline-block}
+.body mjx-container:not([display=true]),.passage mjx-container:not([display=true]){display:inline-block}
 .tf{table-layout:fixed}.tf th+th{width:62px}
 /* Ảnh trong dark mode: giữ nền sáng, giảm chói */
 :root[data-mode=dark] :is(.iq>img,.pimg,.fig img,img.bi){background:#fff;filter:brightness(.82) contrast(1.05)}
@@ -193,6 +193,18 @@ label{display:block;margin-bottom:6px}.login{max-width:440px;margin:8vh auto;tex
 }
 .zoomhint{display:none}@media(max-width:600px){.zoomhint{display:block}}
 .q+.q .zoomhint{display:none}
+.passage .fig img,.body .fig img{max-height:none;height:auto}.bfig img{display:inline-block;max-height:30px}.bfig{display:inline-block}span.fig{display:inline-block;margin:0}.opt span.fig img{max-width:min(100%,300px)}.opt>span:last-child{min-width:0;flex:1}.passage b.lb{font-size:18px;margin-bottom:8px}.body p{margin:6px 0}
+.brand{cursor:pointer}.brand:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.backhome{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-weight:600;color:var(--brand);border-color:var(--brand);padding:8px 14px;min-height:40px}
+.ver{font-size:12px;text-align:center;margin-top:24px}
+.chip.used{opacity:.45;border-style:dashed}.chip.used.sel{opacity:.8}.chip.lifted,.drop.lifted{opacity:.3}
+.drop.filled{cursor:grab}.drop.over{outline:3px solid var(--blue);outline-offset:1px;background:var(--filled)}
+.ro .drop.filled{cursor:default}
+.dragghost{position:fixed;z-index:60;pointer-events:none;max-width:min(320px,calc(100vw - 8px));background:var(--bg);color:var(--fg);border:2px solid var(--blue);border-radius:8px;padding:8px 12px;box-shadow:0 8px 24px #0006}
+.dragghost img{max-width:100%}
+body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
+@media(pointer:coarse){.chip,.drop.filled{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
+.passage mjx-container[display=true],.q mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
 </style>
 <div id="app"></div>
 <div id="modal" hidden></div>
@@ -203,28 +215,28 @@ window.TSA={exams:[],keys:{},addExam(e){this.exams.push(e)},load(id,d){Object.as
 </script>
 <script src="vendor/mathjax.js" defer></script>
 <!-- THÊM ĐỀ MỚI: tạo file data/<mã đề>.js rồi thêm một dòng script bên dưới, giữ nguyên các dòng cũ -->
-<script src="data/toan1.js"></script>
-<script src="data/toan2.js"></script>
-<script src="data/toan3.js"></script>
-<script src="data/toan4.js"></script>
-<script src="data/toan5.js"></script>
-<script src="data/dapan.js"></script>
-<script src="data/pmxwtt11.js"></script>
-<script src="data/doc1.js"></script>
-<script src="data/doc2.js"></script>
-<script src="data/doc3.js"></script>
-<script src="data/doc4.js"></script>
-<script src="data/doc5.js"></script>
-<script src="data/doc6.js"></script>
-<script src="data/doc7.js"></script>
-<script src="data/doc8.js"></script>
-<script src="data/doc9.js"></script>
-<script src="data/doc10.js"></script>
-<script src="data/giai1.js"></script>
-<script src="data/giai2.js"></script>
-<script src="data/giai3.js"></script>
-<script src="data/giai4.js"></script>
-<script src="data/giai5.js"></script>
-<script src="data/khoa_index.js"></script>
-<script src="data/khoa_keys.js"></script>
-<script src="app.js"></script>
+<script src="data/toan1.js?v=20261228"></script>
+<script src="data/toan2.js?v=20261228"></script>
+<script src="data/toan3.js?v=20261228"></script>
+<script src="data/toan4.js?v=20261228"></script>
+<script src="data/toan5.js?v=20261228"></script>
+<script src="data/dapan.js?v=20261228"></script>
+<script src="data/pmxwtt11.js?v=20261228"></script>
+<script src="data/doc1.js?v=20261228"></script>
+<script src="data/doc2.js?v=20261228"></script>
+<script src="data/doc3.js?v=20261228"></script>
+<script src="data/doc4.js?v=20261228"></script>
+<script src="data/doc5.js?v=20261228"></script>
+<script src="data/doc6.js?v=20261228"></script>
+<script src="data/doc7.js?v=20261228"></script>
+<script src="data/doc8.js?v=20261228"></script>
+<script src="data/doc9.js?v=20261228"></script>
+<script src="data/doc10.js?v=20261228"></script>
+<script src="data/giai1.js?v=20261228"></script>
+<script src="data/giai2.js?v=20261228"></script>
+<script src="data/giai3.js?v=20261228"></script>
+<script src="data/giai4.js?v=20261228"></script>
+<script src="data/giai5.js?v=20261228"></script>
+<script src="data/khoa_index.js?v=20261228"></script>
+<script src="data/khoa_keys.js?v=20261228"></script>
+<script src="app.js?v=20261228"></script>
