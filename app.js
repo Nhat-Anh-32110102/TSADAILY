@@ -77,10 +77,32 @@ document.addEventListener('click',ev=>{if(ev.target.closest('.brand,[data-home]'
 document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('brand')){ev.preventDefault();goHome()}});
 function nav(){
   const h=location.hash;
-  if(h.startsWith('#/de'))return picker(h.split('/')[2]);
+  if(h.startsWith('#/k/')){const [k,p,n]=h.slice(4).split('/').map(decodeURIComponent);return browse(k,p,n)}
+  if(h.startsWith('#/de')){const p=h.split('/')[2];return browse('tsa',PARTS[p]?p:p==='full'?'full':undefined)}
   if(h==='#/thi')return route();
   home();
 }
+
+/* ---------- Cấu trúc: Kì thi → Phần thi → Nguồn đề → Bài thi ---------- */
+const SRC=['AECK','BEDU','BMC','danhgiatuduyonline','ĐỀ CÁC NĂM TRƯỚC','HIGHSCORE','HOCMAI','IZ','LAB','MITA','PIMAX','SKYEDU','TDM','TENSA','TSAP','TUYENSINH247','VTCG'];
+const node=(id,name,sources)=>({id,name,sources});
+const thpt=['ĐỀ CHÍNH THỨC CÁC NĂM','ĐỀ KSCL SỞ GD'], truong=['ĐỀ TRƯỜNG, SỞ'];
+const mon=src=>[['toan','TOÁN'],['ly','VẬT LÝ'],['hoa','HOÁ HỌC'],['sinh','SINH HỌC']].map(([i,n])=>node(i,n,src));
+const TREE=[
+  {id:'chuyende',name:'ÔN TẬP CHUYÊN ĐỀ',parts:[
+    node('toan','TOÁN',['THẦY ĐỖ VĂN ĐỨC','THẦY NGUYỄN ĐĂNG ÁI','CÔ NGỌC HUYỀN LB','LAB','AECK','HOCMAI']),
+    node('ly','VẬT LÝ',['THẦY VŨ NGỌC ANH','THẦY NGUYỄN THÀNH NAM']),
+    node('hoa','HOÁ HỌC',['THẦY PHẠM VĂN TRỌNG']),node('sinh','SINH HỌC',[])]},
+  {id:'kiemtra',name:'THI GIỮA KỲ, CUỐI KỲ',parts:mon(truong)},
+  {id:'thpt',name:'THPT QUỐC GIA',parts:mon(thpt)},
+  {id:'tsa',name:'ĐÁNH GIÁ TƯ DUY (TSA)',parts:[node('toan','TƯ DUY TOÁN HỌC',SRC),node('doc','TƯ DUY ĐỌC HIỂU',SRC),node('khoa','TƯ DUY KHOA HỌC',SRC),node('full','ĐỀ ĐẦY ĐỦ 3 PHẦN',SRC)]},
+  {id:'hsa',name:'ĐÁNH GIÁ NĂNG LỰC (HSA)',parts:[node('dl','TƯ DUY ĐỊNH LƯỢNG'),node('dt','TƯ DUY ĐỊNH TÍNH'),node('kh','KHOA HỌC'),node('ta','TIẾNG ANH'),node('full','ĐỀ ĐẦY ĐỦ 3 PHẦN (ĐỊNH LƯỢNG, ĐỊNH TÍNH VÀ TỰ CHỌN)')]},
+  {id:'vact',name:'ĐÁNH GIÁ NĂNG LỰC (VACT)',parts:[node('tv','TIẾNG VIỆT'),node('ta','TIẾNG ANH'),node('th','TOÁN HỌC'),node('kh','KHOA HỌC'),node('full','ĐỀ ĐẦY ĐỦ 4 PHẦN')]}
+];
+/* vị trí của một đề: đề có thể ghi sẵn ky / src2, nếu không thì suy ra từ tên đề */
+const srcOf=e=>e.nguon||(/PMX|PIMAX/.test(e.title)?'PIMAX':/MITA/.test(e.title)?'MITA':'LAB');
+const examsAt=(k,p,n)=>TSA.exams.filter(e=>(e.ky||'tsa')===k&&(p==null||e.part===p)&&(n==null||srcOf(e)===n));
+const href=(...a)=>'#/k/'+a.map(encodeURIComponent).join('/');
 
 /* ---------- Trang chủ ---------- */
 const of=p=>TSA.exams.filter(e=>e.part===p);
@@ -94,14 +116,11 @@ function startExam(queue){
 const header=()=>`<div class="hdr"><div class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</div><div>${themeBtn()}</div></div>`;
 function home(){
   stop();modal.hidden=true;
-  const full=Object.keys(PARTS).every(p=>of(p).length),hist=history20();
-  view(`<div class="wrap">${header()}<h1>Phòng luyện đề Đánh giá tư duy</h1>
+  const hist=history20();
+  view(`<div class="wrap pick">${header()}<h1>Phòng luyện đề TSADAILY</h1>
   ${S?`<h2>Bài đang làm dở</h2><div class="card"><button class="pri" data-a="resume">Tiếp tục bài đang làm</button> <button data-a="drop">Hủy bài này</button></div>`:''}
-  <h2>Chọn chế độ luyện</h2><div class="modes">
-  ${Object.entries(PARTS).map(([p,v])=>`<div class="card"><h3>Luyện ${v.name.toLowerCase()}</h3><div class="mute">${v.q} câu, ${v.min} phút</div><button class="pri" data-start="${p}">Vào phòng thi</button></div>`).join('')}
-  <div class="card"><h3>Đề TSA đầy đủ 3 phần</h3><div class="mute">100 câu, 150 phút, nghỉ tối đa 10 phút giữa các phần</div><button class="pri" data-start="full" ${full?'':'disabled'}>Vào phòng thi</button></div></div>
-  ${hist.length?`<h2>Lịch sử làm bài trên máy này (20 lần gần nhất)</h2><div class="card">${hist.map((h,i)=>`<div class="row"><span>${new Date(h.t).toLocaleString('vi-VN')} · ${h.results.map(r=>esc(exam(r.exam)?.title||r.exam)).join(', ')}</span><button data-hist="${i}">Xem lại</button></div>`).join('')}</div>`:''}<p class="mute ver">Bản cập nhật 28/12/2026</p></div>`);
-  app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>goto('#/de/'+b.dataset.start));
+  <h2>Chọn kì thi</h2><div class="tree">${TREE.map(k=>{const c=examsAt(k.id).length;return `<a class="node k-${k.id}" href="${href(k.id)}"><b>${k.name}</b><span>${c?c+' đề':'Chưa có đề'}</span></a>`}).join('')}</div>
+  ${hist.length?`<h2>Lịch sử làm bài trên máy này (20 lần gần nhất)</h2><div class="card">${hist.map((h,i)=>`<div class="row"><span>${new Date(h.t).toLocaleString('vi-VN')} · ${h.results.map(r=>esc(exam(r.exam)?.title||r.exam)).join(', ')}</span><button data-hist="${i}">Xem lại</button></div>`).join('')}</div>`:''}<p class="mute ver">Bản cập nhật 29/12/2026</p></div>`);
   app.querySelector('[data-a=resume]')?.addEventListener('click',()=>goto('#/thi'));
   app.querySelector('[data-a=drop]')?.addEventListener('click',()=>confirmBox('Hủy bài đang làm? Câu trả lời sẽ mất.','Hủy bài',()=>{S=null;save();home()}));
   app.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>result(hist[b.dataset.hist]));
@@ -109,37 +128,44 @@ function home(){
 }
 
 /* ---------- Chọn đề ---------- */
-const GROUPS=[['lab','Phòng luyện LAB',e=>e.part==='toan'&&!/PMX/.test(e.title),'TOÁN'],['pmx','PimaX',e=>/PMX/.test(e.title),'PIMAX'],['mita','Đọc hiểu MITA',e=>e.part==='doc','MITA'],['khoa','Khoa học LAB',e=>e.part==='khoa','KHOA HỌC']];
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
-let filt={q:'',todo:false};
-function picker(part){
-  stop();modal.hidden=true;part=part||'all';
-  const done=new Set(history20().flatMap(h=>h.results.map(r=>r.exam)));
-  const tabs=[['all','Tất cả',TSA.exams.length],...Object.keys(PARTS).map(p=>[p,PARTS[p].name.replace('Tư duy ',''),of(p).length]),['full','Đề đủ 3 phần',presets().length||'']];
-  view(`<div class="wrap pick">${header()}<button class="backhome" data-home><span aria-hidden="true">←</span> Quay lại trang chủ</button><h1>Chọn đề thi</h1>
-  <div class="chips">${tabs.map(([k,n,c])=>`<button data-tab="${k}" class="${k===part?'on':''}">${n} ${c}</button>`).join('')}${part==='full'?'':`<button id="todo" class="${filt.todo?'on':''}" aria-pressed="${filt.todo}">Chỉ đề chưa làm</button>`}</div>
-  ${part==='full'?'':`<input class="txt" id="find" type="search" placeholder="Tìm theo tên đề…" aria-label="Tìm đề" value="${esc(filt.q)}">`}<div id="list"></div></div>`);
-  const card=(label,big,title,info,attr)=>`<article class="ex"><div class="cover"><small>${label}</small><b class="${big.length>3?'long':''}">${big}</b></div><div class="info2"><h3>${esc(title)}</h3><div class="mute">${info}</div><button ${attr}>Làm đề này →</button></div></article>`;
-  const list=()=>{
-    let html='';
-    if(part==='full'){
-      html=`${presets().length?`<div class="ph"><h2>Đề đủ 3 phần</h2><span class="mute">${presets().length} đề ghép sẵn</span></div>`:''}<div class="cards">${presets().map((c,i)=>card('TSA',String(i+1).padStart(2,'0'),'Đề TSA đầy đủ '+(i+1),c.map(id=>esc(exam(id).title)).join('<br>')+'<br>100 câu · 150 phút',`data-set="${i}"`)).join('')}</div>
-      <div class="ph"><h2>Tự ghép đề</h2></div><div class="card" id="custom">${Object.keys(PARTS).map(p=>`<p>${pick(p)}</p>`).join('')}<button class="pri" id="mk">Làm đề đã ghép →</button></div>`;
-    } else for(const [,name,is,label] of GROUPS){
-      const es=TSA.exams.filter(e=>is(e)&&(part==='all'||e.part===part)&&fold(e.title).includes(fold(filt.q))&&!(filt.todo&&done.has(e.id)));
-      if(!es.length)continue;
-      html+=`<div class="ph"><h2>${name}</h2><span class="mute">${es.length} đề</span></div><div class="cards">${es.map(e=>{const code=e.title.match(/PMX-(\S+)/)?.[1],num=code||(e.title.match(/(\d+)\s*$/)?.[1]||'').padStart(2,'0');
-        return card(label,esc(num),e.title,`${PARTS[e.part].name} · ${PARTS[e.part].q} câu · ${PARTS[e.part].min} phút · ${done.has(e.id)?'<span class="good">đã làm</span>':'chưa làm'}`,`data-ex="${e.id}"`)}).join('')}</div>`;
+let filt={q:'',todo:false,at:''};
+function browse(kid,pid,src){
+  const k=TREE.find(x=>x.id===kid);if(!k)return home();
+  const p=k.parts.find(x=>x.id===pid);if(pid&&!p)return home();
+  if(src&&!p?.sources?.includes(src))return home();
+  stop();modal.hidden=true;
+  if(filt.at!==location.hash)filt={q:'',todo:false,at:location.hash};
+  const full=kid==='tsa'&&pid==='full';
+  const crumbs=[`<a href="#/">Trang chủ</a>`,p?`<a href="${href(kid)}">${k.name}</a>`:`<b>${k.name}</b>`,p&&(src?`<a href="${href(kid,pid)}">${p.name}</a>`:`<b>${p.name}</b>`),src&&`<b>${esc(src)}</b>`].filter(Boolean).join(' <span aria-hidden="true">›</span> ');
+  const nodes=list=>`<div class="tree">${list.map(([to,name,c])=>`<a class="node${c?'':' empty'}" href="${to}"><b>${name}</b><span>${typeof c==='string'?c:c?c+' đề':'Chưa có đề'}</span></a>`).join('')}</div>`;
+  const leaf=p&&(src||!p.sources?.length);
+  view(`<div class="wrap pick k-${kid}">${header()}<button class="backhome" data-home><span aria-hidden="true">←</span> Quay lại trang chủ</button>
+  <nav class="crumbs" aria-label="Vị trí">${crumbs}</nav><h1>${esc(src||p?.name||k.name)}</h1><div id="body"></div></div>`);
+  const body=app.querySelector('#body');
+  if(!p)body.innerHTML=nodes(k.parts.map(x=>[href(kid,x.id),x.name,x.id==='full'?(kid==='tsa'?presets().length||'Tự ghép từ đề lẻ':0):examsAt(kid,x.id).length]));
+  else if(!leaf){
+    const canMix=full&&Object.keys(PARTS).every(x=>of(x).length);
+    body.innerHTML=(canMix?`<div class="ph"><h2>Tự ghép đề từ các đề lẻ</h2></div><div class="card" id="custom">${Object.keys(PARTS).map(x=>`<p>${pick(x)}</p>`).join('')}<button class="pri" id="mk">Làm đề đã ghép →</button><div class="mute">100 câu · 150 phút · nghỉ tối đa 10 phút giữa các phần</div></div><div class="ph"><h2>Nguồn đề</h2></div>`:'')
+      +nodes(p.sources.map(n=>[href(kid,pid,n),esc(n),full?0:examsAt(kid,pid,n).length]));
+    app.querySelector('#mk')?.addEventListener('click',()=>{startExam(Object.keys(PARTS).map(x=>app.querySelector('#f_'+x).value))});
+  } else {
+    const all=full?[]:examsAt(kid,pid,src||null);
+    if(!all.length){body.innerHTML=`<p class="mute">${p.sources&&!p.sources.length?'Chưa có nguồn đề.':'Chưa có đề. Đề mới sẽ xuất hiện ở đây khi được cập nhật.'}</p>`}
+    else{
+      const done=new Set(history20().flatMap(h=>h.results.map(r=>r.exam)));
+      body.innerHTML=`<div class="chips"><button id="todo" class="${filt.todo?'on':''}" aria-pressed="${filt.todo}">Chỉ đề chưa làm</button></div><input class="txt" id="find" type="search" placeholder="Tìm theo tên đề…" aria-label="Tìm đề" value="${esc(filt.q)}"><div id="list"></div>`;
+      const list=()=>{
+        const es=all.filter(e=>fold(e.title).includes(fold(filt.q))&&!(filt.todo&&done.has(e.id))).sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
+        app.querySelector('#list').innerHTML=es.length?`<div class="ph"><h2>Bài thi</h2><span class="mute">${es.length} đề</span></div><div class="cards">${es.map(e=>{const code=e.title.match(/PMX-(\S+)/)?.[1],big=code||(e.title.match(/(\d+)\s*$/)?.[1]||'').padStart(2,'0');
+          return `<article class="ex"><div class="cover"><small>${esc(srcOf(e))}</small><b class="${big.length>3?'long':''}">${esc(big)}</b></div><div class="info2"><h3>${esc(e.title)}</h3><div class="mute">${PARTS[e.part].name} · ${PARTS[e.part].q} câu · ${PARTS[e.part].min} phút · ${done.has(e.id)?'<span class="good">đã làm</span>':'chưa làm'}</div><button data-ex="${e.id}">Làm đề này →</button></div></article>`}).join('')}</div>`:'<p class="mute">Không có đề phù hợp.</p>';
+        app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{startExam([b.dataset.ex])});
+      };
+      list();
+      app.querySelector('#todo').onclick=ev=>{filt.todo=!filt.todo;ev.target.classList.toggle('on',filt.todo);ev.target.setAttribute('aria-pressed',filt.todo);list()};
+      app.querySelector('#find').oninput=ev=>{filt.q=ev.target.value;list()};
     }
-    app.querySelector('#list').innerHTML=html||'<p class="mute">Không có đề phù hợp.</p>';
-    app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{startExam([b.dataset.ex])});
-    app.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{startExam(presets()[+b.dataset.set])});
-    app.querySelector('#mk')?.addEventListener('click',()=>{startExam(Object.keys(PARTS).map(p=>app.querySelector('#f_'+p).value))});
-  };
-  list();
-  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>goto('#/de/'+b.dataset.tab));
-  app.querySelector('#todo')?.addEventListener('click',ev=>{filt.todo=!filt.todo;ev.target.classList.toggle('on',filt.todo);ev.target.setAttribute('aria-pressed',filt.todo);list()});
-  app.querySelector('#find')?.addEventListener('input',ev=>{filt.q=ev.target.value;list()});
+  }
   app.scrollTop=0;scrollTo(0,0);
 }
 function need(ids,fn){
@@ -147,11 +173,11 @@ function need(ids,fn){
   stop();view('<div class="wrap"><div class="card">Đang tải đề, vui lòng chờ…</div></div>');
   const fail=()=>{view('<div class="wrap"><div class="card"><p>Không tải được đề. Kiểm tra mạng rồi thử lại.</p><button id="again">Thử lại</button></div></div>');app.querySelector('#again').onclick=()=>need(ids,fn)};
   if(e.loader)return void e.loader().then(()=>need(ids,fn),fail);
-  const t=document.createElement('script');t.src=e.src+(location.protocol.startsWith('http')?'?v=20261228':'');t.onload=()=>e.questions?need(ids,fn):t.onerror();
+  const t=document.createElement('script');t.src=e.src;t.onload=()=>e.questions?need(ids,fn):t.onerror();
   t.onerror=()=>{t.remove();fail()};
   document.head.append(t);
 }
-function route(){if(!S||!S.queue.every(exam)){S=null;save();return goto('#/de')}need(S.queue,()=>({info,run,rest}[S.stage])())}
+function route(){if(!S||!S.queue.every(exam)){S=null;save();return goto('#/')}need(S.queue,()=>({info,run,rest}[S.stage])())}
 let layout=store.get('tsad_layout',null);
 let wideMenu=false;
 const stacked=()=>(layout??(innerWidth<(wideMenu?1500:1200)?'stack':'split'))==='stack';

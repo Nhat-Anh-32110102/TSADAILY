@@ -1,17 +1,4 @@
-<!doctype html>
-<html lang="vi">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>
-@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/be-vietnam-pro-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
-@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
-@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(fonts/be-vietnam-pro-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
-@font-face{font-family:'Be Vietnam Pro';font-weight:800;font-display:swap;src:url(fonts/be-vietnam-pro-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
-@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-400-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
-@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-600-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
-@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-700-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
-@font-face{font-family:'Be Vietnam Pro';font-weight:800;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-800-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
-</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Phòng luyện TSADAILY</title>
 <meta name="claude:search" content="Phòng luyện đề TSADAILY: thi thử tư duy Toán học, Đọc hiểu, Khoa học trên máy tính, có đồng hồ đếm ngược, bảng số câu, đánh dấu câu, chấm điểm và xem lại đáp án.">
 <style>
@@ -130,6 +117,16 @@ input.blank{border:0;border-bottom:2px solid var(--blue);width:200px;max-width:1
 .cover small{display:block;font-weight:700;font-size:15px}.cover b{display:block;font-size:52px;line-height:1.15;font-weight:800}.cover b.long{font-size:36px;line-height:1.65}
 .ex .info2{padding:18px 22px 22px;display:flex;flex-direction:column;gap:8px;flex:1}.ex h3{margin:0;font-size:17px;line-height:1.5}.ex button{margin-top:auto;font-weight:600;min-height:48px}
 label{display:block;margin-bottom:6px}.login{max-width:440px;margin:8vh auto;text-align:center}.login button{width:100%;min-height:48px;margin-top:12px}
+/* Màu theo kì thi (giống màu chữ trong file cấu trúc) */
+.k-chuyende{--kc:#6b6b6b}.k-kiemtra{--kc:#a87b00}.k-thpt{--kc:#7030a0}.k-tsa{--kc:#d60000}.k-hsa{--kc:#2e74b5}.k-vact{--kc:#00843d}
+:root[data-mode=dark] .k-chuyende{--kc:#b8b8b8}:root[data-mode=dark] .k-kiemtra{--kc:#ffc000}:root[data-mode=dark] .k-thpt{--kc:#c391e8}:root[data-mode=dark] .k-tsa{--kc:#ff6b6b}:root[data-mode=dark] .k-hsa{--kc:#74b3ee}:root[data-mode=dark] .k-vact{--kc:#4cd58a}
+.tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin:12px 0}
+.node{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:92px;min-width:0;padding:16px 18px;background:var(--bg);border:1px solid var(--line);border-top:5px solid var(--kc);border-radius:10px;text-decoration:none;color:var(--kc);overflow-wrap:anywhere}
+.node b{font-size:17px;line-height:1.45}.node span{font-size:13px;color:var(--mute)}.node:hover{border-color:var(--kc);box-shadow:0 6px 18px #0002}
+.node.empty{border-top-width:2px}
+.pick[class*=k-] h1{color:var(--kc)}.pick[class*=k-] .ex{border-top:5px solid var(--kc)}.pick[class*=k-] .cover{color:var(--kc);border-bottom-color:var(--kc)}.pick[class*=k-] .ex h3{color:var(--kc)}
+.crumbs{font-size:13px;margin:12px 0 4px;color:var(--mute);line-height:1.9}.crumbs a{color:inherit}.crumbs b{color:var(--kc)}
+#custom p{margin:0}
 /* Thanh cho màn hình hẹp */
 .mob,#sheetbg,.seg{display:none}
 @media(max-width:960px){
@@ -206,6 +203,7 @@ body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:non
 @media(pointer:coarse){.chip,.drop.filled{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
 .passage mjx-container[display=true],.q mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
 <div id="app"></div>
 <div id="modal" hidden></div>
 <script>try{const m=JSON.parse(localStorage.getItem("tsad_theme"))||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=m}catch(e){}</script>
@@ -213,30 +211,46 @@ body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:non
 window.MathJax={tex:{inlineMath:[['$','$']],macros:{R:'\\mathbb{R}'}},svg:{fontCache:'global'},options:{enableMenu:false}};
 window.TSA={exams:[],keys:{},addExam(e){this.exams.push(e)},load(id,d){Object.assign(this.exams.find(e=>e.id===id),d)},addKeys(k){Object.assign(this.keys,k)},ex:{},addEx(x){Object.assign(this.ex,x)}};
 </script>
-<script src="vendor/mathjax.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.min.js" defer></script>
 <!-- THÊM ĐỀ MỚI: tạo file data/<mã đề>.js rồi thêm một dòng script bên dưới, giữ nguyên các dòng cũ -->
-<script src="data/toan1.js?v=20261228"></script>
-<script src="data/toan2.js?v=20261228"></script>
-<script src="data/toan3.js?v=20261228"></script>
-<script src="data/toan4.js?v=20261228"></script>
-<script src="data/toan5.js?v=20261228"></script>
-<script src="data/dapan.js?v=20261228"></script>
-<script src="data/pmxwtt11.js?v=20261228"></script>
-<script src="data/doc1.js?v=20261228"></script>
-<script src="data/doc2.js?v=20261228"></script>
-<script src="data/doc3.js?v=20261228"></script>
-<script src="data/doc4.js?v=20261228"></script>
-<script src="data/doc5.js?v=20261228"></script>
-<script src="data/doc6.js?v=20261228"></script>
-<script src="data/doc7.js?v=20261228"></script>
-<script src="data/doc8.js?v=20261228"></script>
-<script src="data/doc9.js?v=20261228"></script>
-<script src="data/doc10.js?v=20261228"></script>
-<script src="data/giai1.js?v=20261228"></script>
-<script src="data/giai2.js?v=20261228"></script>
-<script src="data/giai3.js?v=20261228"></script>
-<script src="data/giai4.js?v=20261228"></script>
-<script src="data/giai5.js?v=20261228"></script>
-<script src="data/khoa_index.js?v=20261228"></script>
-<script src="data/khoa_keys.js?v=20261228"></script>
-<script src="app.js?v=20261228"></script>
+<script src="data/toan1.js"></script>
+<script src="data/toan2.js"></script>
+<script src="data/toan3.js"></script>
+<script src="data/toan4.js"></script>
+<script src="data/toan5.js"></script>
+<script src="data/dapan.js"></script>
+<script src="data/pmxwtt11.js"></script>
+<script src="data/pmxwtt21.js"></script>
+<script src="data/pmxwtt31.js"></script>
+<script src="data/pmxwtt41.js"></script>
+<script src="data/pmxwtt42.js"></script>
+<script src="data/pmxwtt51.js"></script>
+<script src="data/pmxsprt11.js"></script>
+<script src="data/pmxsprt21.js"></script>
+<script src="data/pmxsprt31.js"></script>
+<script src="data/pmxsprt41.js"></script>
+<script src="data/pmxsprt51.js"></script>
+<script src="data/doc1.js"></script>
+<script src="data/doc2.js"></script>
+<script src="data/doc3.js"></script>
+<script src="data/doc4.js"></script>
+<script src="data/doc5.js"></script>
+<script src="data/doc6.js"></script>
+<script src="data/doc7.js"></script>
+<script src="data/doc8.js"></script>
+<script src="data/doc9.js"></script>
+<script src="data/doc10.js"></script>
+<script src="data/giai1.js"></script>
+<script src="data/giai2.js"></script>
+<script src="data/giai3.js"></script>
+<script src="data/giai4.js"></script>
+<script src="data/giai5.js"></script>
+<script src="data/khoa_index.js"></script>
+<script src="data/khoa_keys.js"></script>
+<script src="data/ptk1.js"></script>
+<script src="data/ptk2.js"></script>
+<script src="data/ptk3.js"></script>
+<script src="data/ptk4.js"></script>
+<script src="app.js"></script>
+
+</body></html>
