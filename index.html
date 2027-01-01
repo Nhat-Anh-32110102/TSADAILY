@@ -94,7 +94,7 @@ input.blank{border:0;border-bottom:2px solid var(--blue);width:200px;max-width:1
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hdr>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .top .tools{margin-left:auto;display:flex;gap:8px;align-self:center}#layout{margin-left:0!important}
 /* Công thức dài: cuộn trong khung, không đẩy rộng trang */
-.body mjx-container,.passage mjx-container,.explain mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+.body mjx-container,.passage mjx-container,.explain mjx-container{vertical-align:middle}
 .body mjx-container:not([display=true]),.passage mjx-container:not([display=true]){display:inline-block}
 .tf{table-layout:fixed}.tf th+th{width:62px}
 /* Ảnh trong dark mode: giữ nền sáng, giảm chói */
@@ -201,7 +201,9 @@ label{display:block;margin-bottom:6px}.login{max-width:440px;margin:8vh auto;tex
 .dragghost img{max-width:100%}
 body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 @media(pointer:coarse){.chip,.drop.filled{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
-.passage mjx-container[display=true],.q mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+.passage mjx-container[display=true],.q mjx-container[display=true]{display:block}
+/* Chỉ công thức thật sự rộng hơn khung mới được cuộn ngang */
+#app mjx-container.wide{max-width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
 <div id="app"></div>
@@ -251,6 +253,27 @@ window.TSA={exams:[],keys:{},addExam(e){this.exams.push(e)},load(id,d){Object.as
 <script src="data/ptk2.js"></script>
 <script src="data/ptk3.js"></script>
 <script src="data/ptk4.js"></script>
+<script src="data/ptk5.js"></script>
+<script src="data/ptk6.js"></script>
+<script src="data/ptk7.js"></script>
+<script src="data/ptk8.js"></script>
+<script src="data/ptk9.js"></script>
+<script src="data/ptk10.js"></script>
+<script src="data/ptk11.js"></script>
+<script src="data/ptk12.js"></script>
+<script src="data/ptk13.js"></script>
+<script src="data/ptk14.js"></script>
+<script src="data/ptk15.js"></script>
+<script src="data/ptk16.js"></script>
+<script src="data/ptk17.js"></script>
+<script src="data/ptk18.js"></script>
+<script src="data/ptk19.js"></script>
+<script src="data/ptk20.js"></script>
+<script src="data/ptk21.js"></script>
+<script src="data/ptk22.js"></script>
+<script src="data/ptk23.js"></script>
+<script src="data/ptk24.js"></script>
+<script src="data/ptk25.js"></script>
 <script src="app.js"></script>
 
 </body></html>

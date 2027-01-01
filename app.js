@@ -7,7 +7,26 @@ const exam=id=>TSA.exams.find(e=>e.id===id), save=()=>store.set('tsad_session',S
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const L='ABCDEFGH';
-function typeset(){if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear&&MathJax.typesetClear();MathJax.typesetPromise([app]).catch(()=>{})}else setTimeout(typeset,200)}
+function fit(root){
+  root.querySelectorAll('.opts:not(.col)').forEach(g=>{cols(g);watch?.observe(g)});
+  root.querySelectorAll('mjx-container').forEach(m=>{m.classList.remove('wide');const s=m.querySelector('svg'),box=m.parentElement?.closest('div,p,td,li,button');
+    if(s&&box&&box.clientWidth&&s.getBoundingClientRect().width>box.clientWidth+1)m.classList.add('wide')});
+}
+/* Đáp án trắc nghiệm: đủ chỗ thì cả 4 trên một dòng, không thì 2 cột (A B / C D), dài quá mới xếp dọc */
+function cols(g){
+  const o=[...g.children];g.style.gridTemplateColumns='';if(!g.clientWidth||g.closest('.ro'))return;
+  g.style.gridTemplateColumns=`repeat(${o.length},max-content)`;
+  const w=Math.max(...o.map(x=>x.offsetWidth)),gap=parseFloat(getComputedStyle(g).columnGap)||0,n=[o.length,2].find(n=>w*n+gap*(n-1)<=g.clientWidth)||1;
+  g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;g.dataset.w=g.clientWidth;
+}
+const watch=window.ResizeObserver&&new ResizeObserver(es=>es.forEach(({target:g})=>{if(g.isConnected&&g.clientWidth&&+g.dataset.w!==g.clientWidth)requestAnimationFrame(()=>cols(g))}));
+document.fonts?.ready.then(()=>fit(app));
+/* Toàn màn hình khi làm bài (iPhone không hỗ trợ nên ẩn nút) */
+const fsBtn=()=>document.fullscreenEnabled?`<button id="fs" class="tbtn">${document.fullscreenElement?'✕ Thoát toàn màn hình':'⛶ Toàn màn hình'}</button>`:'';
+const fsExit=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+document.addEventListener('click',ev=>{if(!ev.target.closest('#fs'))return;if(document.fullscreenElement)fsExit();else document.documentElement.requestFullscreen().catch(()=>{const b=app.querySelector('#fs');if(b){b.textContent='Không bật được toàn màn hình';b.disabled=true}})});
+document.addEventListener('fullscreenchange',()=>{const b=app.querySelector('#fs');if(b)b.textContent=document.fullscreenElement?'✕ Thoát toàn màn hình':'⛶ Toàn màn hình'});
+function typeset(){if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear&&MathJax.typesetClear();MathJax.typesetPromise([app]).then(()=>fit(app)).catch(()=>{})}else setTimeout(typeset,200)}
 const math=h=>h.replace(/\$\$[\s\S]+?\$\$|\$([^$]+)\$/g,(m,x)=>x==null?m:'$\\displaystyle '+x+'$');
 function view(html){app.innerHTML=html;typeset()}
 let endDrag=null;
@@ -49,7 +68,7 @@ function startDrag(down,src,main,onEnd){
   if(touch)hold=setTimeout(lift,220);
 }
 let mj=Promise.resolve();
-const typesetIn=el=>{if(window.MathJax?.typesetPromise)mj=mj.then(()=>el.isConnected&&MathJax.typesetPromise([el])).catch(()=>{})};
+const typesetIn=el=>{if(window.MathJax?.typesetPromise)mj=mj.then(()=>el.isConnected&&MathJax.typesetPromise([el]).then(()=>fit(el))).catch(()=>{})};
 function confirmBox(msg,yes,fn){modal.innerHTML=`<div class="card"><p>${msg}</p><button class="pri" id="y">${yes}</button> <button id="n">Quay lại</button></div>`;modal.hidden=false;
   modal.querySelector('#n').onclick=()=>modal.hidden=true;modal.querySelector('#y').onclick=()=>{modal.hidden=true;fn()}}
 
@@ -254,7 +273,7 @@ function run(){
   const old=app.querySelector('[data-g]'),keep=old&&old.dataset.g===e.id+q.group?old.scrollTop:0;
   const one=j=>qhtml(e,j,P.ans[j],P.flag[j]);
   const main=q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${e.questions.map((x,j)=>x.group===q.group?one(j):'').join('')}</div></div>`:one(i);
-  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
+  view(`<div id="exam" data-tab="${mtab}" class="${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${p.name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${fsBtn()}${themeBtn()}</span></div><div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${main}</div><div id="sheetbg"></div>
   <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row"><span>Thời gian còn lại</span><span class="clock" id="left"></span><button class="pri" id="submit">Nộp bài</button></div>
   <div class="row"><span>Chỉ thị màu sắc:</span><span class="dot" id="c0" title="Chưa làm"></span><span class="dot done" id="c1" title="Đã làm"></span><span class="dot flag" id="c2" title="Đánh dấu"></span></div>
@@ -309,7 +328,7 @@ function finish(){
   S.results.push({exam:S.queue[S.idx],ans:P.ans,flag:P.flag,time:P.time,used:(Math.min(Date.now(),P.end)-P.start)/1000});
   S.idx++;delete S.part;
   if(S.idx<S.queue.length){S.stage='rest';S.breakEnd=Date.now()+BREAK*1000;save();return rest()}
-  const rec={t:Date.now(),results:S.results};S=null;save();store.set(HIST,[rec,...history20()].slice(0,HMAX));result(rec);
+  fsExit();const rec={t:Date.now(),results:S.results};S=null;save();store.set(HIST,[rec,...history20()].slice(0,HMAX));result(rec);
 }
 
 /* ---------- Chấm điểm ---------- */
@@ -369,7 +388,7 @@ function review(rec,pi,i,wrong){
   const card=`${qhtml(e,i,a,flag[i])}<div class="after"><p class="${g[i]?'good':g[i]==null?'mute':'bad'}">${verdict}</p>
    ${g[i]!=null&&(q.img||q.type==='fill'||q.type==='drag')?`<p>Đáp án đúng: <span class="good">${showKey(q,k)}</span></p>`:''}
    ${ex?`<div class="explain"><h3>Lời giải chi tiết</h3><p>${math(ex)}</p></div>`:''}</div>`;
-  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${themeBtn()}</span></div>
+  view(`<div id="exam" data-tab="${mtab}" class="ro ${stacked()?'stack':''} ${hide?'drawer':''}"><div class="top"><span class="brand" role="link" tabindex="0" title="Về trang chủ">TSADAILY</span><b>${e.title}: ${PARTS[e.part].name}</b><span class="tools">${q.group?'<button id="layout" class="tbtn">Đổi bố cục</button>':''}${fsBtn()}${themeBtn()}</span></div>
   <div class="main">${q.group?`<div class="seg"><button data-seg="p">Ngữ liệu</button><button data-seg="q">Câu hỏi</button></div>`:''}${q.group?`<div class="split"><div class="passage" data-g="${e.id+q.group}">${passage(e,q.group)}</div><div>${card}</div></div>`:card}</div><div id="sheetbg"></div>
   <aside class="side">${hide?'<button class="close" data-close>✕ Đóng menu</button>':''}
   <div class="row mode"><span>Chế độ: Xem lại bài</span><strong>Đã Nộp</strong></div>
